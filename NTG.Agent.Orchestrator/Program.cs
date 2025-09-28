@@ -42,18 +42,18 @@ using var meterProvider = Sdk.CreateMeterProviderBuilder()
     .AddOtlpExporter(options => options.Endpoint = new Uri(endpoint))
     .Build();
 
-using var loggerFactory = LoggerFactory.Create(builder =>
+using var loggerFactory = LoggerFactory.Create(loggingBuilder =>
 {
     // Add OpenTelemetry as a logging provider
-    builder.AddOpenTelemetry(options =>
+    loggingBuilder.AddOpenTelemetry(options =>
     {
         options.SetResourceBuilder(resourceBuilder);
-        options.AddOtlpExporter(options => options.Endpoint = new Uri(endpoint));
+        options.AddOtlpExporter(otlpExporterOptions => otlpExporterOptions.Endpoint = new Uri(endpoint));
         // Format log messages. This is default to false.
         options.IncludeFormattedMessage = true;
         options.IncludeScopes = true;
     });
-    builder.SetMinimumLevel(LogLevel.Debug);
+    loggingBuilder.SetMinimumLevel(LogLevel.Debug);
 });
 
 builder.AddServiceDefaults();
@@ -124,13 +124,12 @@ builder.Services.AddScoped<IDocumentAnalysisService, DocumentAnalysisService>();
 builder.Services.AddScoped<IKernelMemory>(serviceProvider =>
 {
     var configuration = serviceProvider.GetRequiredService<IConfiguration>();
-    var endpoint = Environment.GetEnvironmentVariable($"services__ntg-agent-knowledge__https__0") 
-                   ?? Environment.GetEnvironmentVariable($"services__ntg-agent-knowledge__http__0") 
+    var endpointNtgAgent = Environment.GetEnvironmentVariable("services__ntg-agent-knowledge__https__0") 
+                   ?? Environment.GetEnvironmentVariable("services__ntg-agent-knowledge__http__0") 
                    ?? throw new InvalidOperationException("KernelMemory Endpoint configuration is required");
     var apiKey = configuration["KernelMemory:ApiKey"] 
                 ?? throw new InvalidOperationException("KernelMemory:ApiKey configuration is required");
-
-    return new MemoryWebClient(endpoint, apiKey);
+    return new MemoryWebClient(endpointNtgAgent, apiKey);
 });
 
 builder.Services.AddAuthentication("Identity.Application")

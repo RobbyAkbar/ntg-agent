@@ -1,17 +1,15 @@
 ﻿﻿@using NTG.Agent.Shared.Dtos.Chats
+@using NTG.Agent.Shared.Dtos.Chats
 @using NTG.Agent.Shared.Dtos.Enums
-@using NTG.Agent.Shared.Dtos.SharedConversations
-@using NTG.Agent.WebClient.Client.Components.Shared
 @inject ChatClient ChatClient
 @inject NavigationManager Navigation
 @inject ConversationClient ConversationClient
-@inject SharedConversationClient SharedConversationClient
 @inject ConversationState ConversationState
-@inject IJSRuntime JSRuntime
+@inject IJSRuntime JsRuntime
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
 
-@if (unauthorized)
+@if (_unauthorized)
 {
     <div class="d-flex flex-column justify-content-center align-items-center" style="height: 70vh;">
         <h2 class="mb-4">Unauthorized</h2>
@@ -21,14 +19,14 @@
 }
 else if (ConversationId.HasValue)
 {
-    @if (isAuthenticated)
+    @if (_isAuthenticated)
     {
         <button id="share-conversation-btn" class="share-button" @onclick="() => ShowShareModal()" title="Share conversation">
             <i class="bi bi-share"></i>
         </button>
     }
     <div class="chat-container">
-        @foreach (var item in chatHistory)
+        @foreach (var item in _chatHistory)
         {
             if (item.IsAssistant)
             {
@@ -50,11 +48,11 @@ else if (ConversationId.HasValue)
                             <i class="bi bi-share"></i>
                         </button>
                     </div>
-                    @if (showCommentFor == item.Id)
+                    @if (_showCommentFor == item.Id)
                     {
                         <div class="comment-section mt-2 ms-2">
                             <div class="input-group input-group-sm">
-                                <input type="text" class="form-control" placeholder="Add a comment..." @bind="currentComment" />
+                                <input type="text" class="form-control" placeholder="Add a comment..." @bind="_currentComment" />
                                 <button class="btn btn-outline-primary" type="button" @onclick="@(() => SaveComment(item))">
                                     <i class="bi bi-check"></i>
                                 </button>
@@ -79,10 +77,10 @@ else if (ConversationId.HasValue)
     <div class="form-group row">
         <form method="post" @onsubmit="SendMessage" @formname="chat-form">
         <div class="col-8 col-md-6 col-sm-8 m-auto fixed-bottom" id="inputChatContainer">
-            @if (uploadItems.Any())
+            @if (_uploadItems.Any())
             {
                 <div class="mb-2">
-                    @foreach (var item in uploadItems)
+                    @foreach (var item in _uploadItems)
                     {
                         <div class="d-flex align-items-center bg-light border rounded px-2 py-1 mb-2" style="max-width: 250px;">
                             <i class="bi bi-file-earmark-text me-2"></i>
@@ -95,7 +93,7 @@ else if (ConversationId.HasValue)
                 </div>
             }
             <div class="input-group mb-3">
-                <input type="text" id="userInput" class="form-control rounded rounded-4" @bind="userInput"
+                <input type="text" id="userInput" class="form-control rounded rounded-4" @bind="_userInput"
                         autocomplete="off" spellcheck="false" autocorrect="off"
                         autocapitalize="off" placeholder="Type your message..." />
                 <div class="input-group-append">
@@ -120,10 +118,10 @@ else
         <div class="form-group w-100">
             <form method="post" @onsubmit="SendMessage" @formname="chat-form">
             <div class="col-8 col-md-6 col-sm-8 mx-auto" id="inputChatContainer">
-                @if (uploadItems.Any())
+                @if (_uploadItems.Any())
                 {
                     <div class="mb-2">
-                        @foreach (var item in uploadItems)
+                        @foreach (var item in _uploadItems)
                         {
                             <div class="d-flex align-items-center bg-light border rounded px-2 py-1 mb-2" style="max-width: 250px;">
                                 <i class="bi bi-file-earmark-text me-2"></i>
@@ -136,7 +134,7 @@ else
                     </div>
                 }
                 <div class="input-group mb-3">
-                    <input type="text" id="userInput" class="form-control rounded rounded-4" @bind="userInput"
+                    <input type="text" id="userInput" class="form-control rounded rounded-4" @bind="_userInput"
                            autocomplete="off" spellcheck="false" autocorrect="off"
                            autocapitalize="off" placeholder="Ask anything" />
                     <div class="input-group-append">
@@ -157,12 +155,12 @@ else
     </div>
 }
 
-<UploadFileModal IsVisible="showUploadFileModal" OnUploadCompleted="OnFilesUploaded" OnClose="CloseUploadFileModal" />
+<UploadFileModal IsVisible="_showUploadFileModal" OnUploadCompleted="OnFilesUploaded" OnClose="CloseUploadFileModal" />
 
-<ShareConversationModal IsVisible="showShareModal"
+<ShareConversationModal IsVisible="_showShareModal"
                         ConversationId="ConversationId"
                         ConversationName=""
-                        ChatId="shareChatId"
+                        ChatId="_shareChatId"
                         OnClose="CloseShareModal"
                         OnSharedConversationChanged="HandleSharedConversationChanged" />
 
@@ -174,39 +172,39 @@ else
     [Parameter]
     public string? Language { get; set; } = "en-US";
 
-    private string userInput = string.Empty;
-    private List<ChatMessageItem> chatHistory = new List<ChatMessageItem>();
-    private List<UploadItemClient> uploadItems = new();
+    private string _userInput = string.Empty;
+    private readonly List<ChatMessageItem> _chatHistory = [];
+    private List<UploadItemClient> _uploadItems = [];
     private EnhancedMarkdown? MarkdownSetValue { get; set; }
-    private string currentSessionId = string.Empty;
-    private bool isAuthenticated = false;
-    private bool unauthorized = false;
-    private bool showShareModal = false;
-    private bool showUploadFileModal = false;
-    private Guid? shareChatId = null;
-    private Guid? showCommentFor = null;
-    private string currentComment = string.Empty;
+    private string _currentSessionId = string.Empty;
+    private bool _isAuthenticated;
+    private bool _unauthorized;
+    private bool _showShareModal;
+    private bool _showUploadFileModal;
+    private Guid? _shareChatId;
+    private Guid? _showCommentFor;
+    private string _currentComment = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        isAuthenticated = authState.User.Identity?.IsAuthenticated ?? false;
+        _isAuthenticated = authState.User.Identity?.IsAuthenticated ?? false;
 
         if (ConversationId.HasValue)
         {
-            if (!isAuthenticated)
+            if (!_isAuthenticated)
             {
-                currentSessionId = await JSRuntime.InvokeAsync<string>("sessionStorage.getItem", "CurrentSessionId");
+                _currentSessionId = await JsRuntime.InvokeAsync<string>("sessionStorage.getItem", "CurrentSessionId");
             }
 
             try
             {
                 var chatMessages = await ConversationClient.GetConversationMessagesAsync(
-                    ConversationId.Value, currentSessionId);
+                    ConversationId.Value, _currentSessionId);
 
                 foreach (var item in chatMessages)
                 {
-                    chatHistory.Add(new ChatMessageItem
+                    _chatHistory.Add(new ChatMessageItem
                         {
                             Id = item.Id,
                             IsAssistant = item.Role == (int)ChatRole.Assistant,
@@ -220,7 +218,7 @@ else
             }
             catch (UnauthorizedAccessException)
             {
-                unauthorized = true;
+                _unauthorized = true;
             }
         }
     }
@@ -230,21 +228,21 @@ else
         if (firstRender)
         {
             await Task.Delay(2000);
-            await JSRuntime.InvokeVoidAsync("beautifyCodeBlocks");
-            await JSRuntime.InvokeVoidAsync("highlightCodeBlocks");
+            await JsRuntime.InvokeVoidAsync("beautifyCodeBlocks");
+            await JsRuntime.InvokeVoidAsync("highlightCodeBlocks");
         }
     }
 
     private void OnFilesUploaded(List<UploadItemClient> items)
     {
-        uploadItems = items.ToList();
-        showUploadFileModal = false;
+        _uploadItems = items.ToList();
+        _showUploadFileModal = false;
         StateHasChanged();
     }
 
     private async Task SendMessage()
     {
-        if (string.IsNullOrWhiteSpace(userInput))
+        if (string.IsNullOrWhiteSpace(_userInput))
         {
             return;
         }
@@ -252,34 +250,34 @@ else
         var newConversation = false;
         if (!ConversationId.HasValue)
         {
-            if (!isAuthenticated)
+            if (!_isAuthenticated)
             {
-                currentSessionId = Guid.NewGuid().ToString();
-                await JSRuntime.InvokeVoidAsync("sessionStorage.setItem", "CurrentSessionId", currentSessionId);
+                _currentSessionId = Guid.NewGuid().ToString();
+                await JsRuntime.InvokeVoidAsync("sessionStorage.setItem", "CurrentSessionId", _currentSessionId);
             }
-            var conversation = await ConversationClient.Create(currentSessionId);
+            var conversation = await ConversationClient.Create(_currentSessionId);
             ConversationId = conversation.Id;
             newConversation = true;
         }
 
         // Add user input to history
-        var query = userInput.Trim();
-        chatHistory.Add(new ChatMessageItem { IsAssistant = false, IsUser = true, Message = query });
+        var query = _userInput.Trim();
+        _chatHistory.Add(new ChatMessageItem { IsAssistant = false, IsUser = true, Message = query });
 
 
         // Agent "thinking"
         var response = new ChatMessageItem { IsAssistant = true, IsUser = false, Message = "One moment, the agent is thinking ..." };
-        chatHistory.Add(response);
-        userInput = string.Empty;
+        _chatHistory.Add(response);
+        _userInput = string.Empty;
         StateHasChanged();
 
         // 🚀 Send text + image to backend
         var request = new PromptRequest<UploadItemClient>(query, ConversationId.Value,
-            currentSessionId, uploadItems);
+            _currentSessionId, _uploadItems);
 
         var result = await ChatClient.InvokeStreamAsync(request);
         response.Message = string.Empty;
-        uploadItems.Clear();
+        _uploadItems.Clear();
 
         await foreach (var item in result)
         {
@@ -298,7 +296,7 @@ else
 
     private void HandleTranscription(string result)
     {
-        userInput = result;
+        _userInput = result;
         StateHasChanged();
     }
 
@@ -310,39 +308,39 @@ else
     // Share Modal methods
     private async Task ShowShareModal()
     {
-        if (ConversationId.HasValue && isAuthenticated)
+        if (ConversationId.HasValue && _isAuthenticated)
         {
-            shareChatId = null;
-            showShareModal = true;
-            await JSRuntime.InvokeVoidAsync("hideInputChatContainer");
+            _shareChatId = null;
+            _showShareModal = true;
+            await JsRuntime.InvokeVoidAsync("hideInputChatContainer");
         }
     }
 
     private void RemoveUploadItem(UploadItemClient item)
     {
-        uploadItems.Remove(item);
+        _uploadItems.Remove(item);
         StateHasChanged();
     }
 
     private void ShowUploadFileModal()
     {
-        showUploadFileModal = true;
+        _showUploadFileModal = true;
         StateHasChanged();
     }
 
     private void CloseUploadFileModal()
     {
-        showUploadFileModal = false;
+        _showUploadFileModal = false;
         StateHasChanged();
     }
 
     private async Task ShowShareMessageModal(ChatMessageItem message)
     {
-        if (ConversationId.HasValue && isAuthenticated)
+        if (ConversationId.HasValue && _isAuthenticated)
         {
-            shareChatId = message.Id;
-            showShareModal = true;
-            await JSRuntime.InvokeVoidAsync("hideInputChatContainer");
+            _shareChatId = message.Id;
+            _showShareModal = true;
+            await JsRuntime.InvokeVoidAsync("hideInputChatContainer");
         }
     }
 
@@ -359,9 +357,9 @@ else
 
     private void CloseShareModal()
     {
-        showShareModal = false;
-        shareChatId = null; // Reset chatId when closing modal
-        JSRuntime.InvokeVoidAsync("showInputChatContainer");
+        _showShareModal = false;
+        _shareChatId = null; // Reset chatId when closing modal
+        JsRuntime.InvokeVoidAsync("showInputChatContainer");
         StateHasChanged();
     }
 
@@ -383,27 +381,27 @@ else
 
     private void ToggleComment(ChatMessageItem message)
     {
-        if (showCommentFor == message.Id)
+        if (_showCommentFor == message.Id)
         {
-            showCommentFor = null;
-            currentComment = string.Empty;
+            _showCommentFor = null;
+            _currentComment = string.Empty;
         }
         else
         {
-            showCommentFor = message.Id;
-            currentComment = message.UserComment;
+            _showCommentFor = message.Id;
+            _currentComment = message.UserComment;
         }
         StateHasChanged();
     }
 
     private async Task SaveComment(ChatMessageItem message)
     {
-        var success = await ConversationClient.UpdateMessageCommentAsync(ConversationId!.Value, message.Id, currentComment);
+        var success = await ConversationClient.UpdateMessageCommentAsync(ConversationId!.Value, message.Id, _currentComment);
         if (success)
         {
-            message.UserComment = currentComment;
-            showCommentFor = null;
-            currentComment = string.Empty;
+            message.UserComment = _currentComment;
+            _showCommentFor = null;
+            _currentComment = string.Empty;
             StateHasChanged();
         }
     }

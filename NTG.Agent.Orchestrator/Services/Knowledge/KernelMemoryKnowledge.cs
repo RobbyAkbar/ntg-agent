@@ -2,16 +2,12 @@
 
 namespace NTG.Agent.Orchestrator.Services.Knowledge;
 
-public class KernelMemoryKnowledge : IKnowledgeService
+public class KernelMemoryKnowledge(IKernelMemory kernelMemory, ILogger<KernelMemoryKnowledge> logger)
+    : IKnowledgeService
 {
-    private readonly IKernelMemory _kernelMemory;
-    private readonly ILogger<KernelMemoryKnowledge> _logger;
+    private readonly IKernelMemory _kernelMemory = kernelMemory ?? throw new ArgumentNullException(nameof(kernelMemory));
+    private readonly ILogger<KernelMemoryKnowledge> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-    public KernelMemoryKnowledge(IKernelMemory kernelMemory, ILogger<KernelMemoryKnowledge> logger)
-    {
-        _kernelMemory = kernelMemory ?? throw new ArgumentNullException(nameof(kernelMemory));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-    }
     public async Task<string> ImportDocumentAsync(Stream content, string fileName, Guid agentId, List<string> tags, CancellationToken cancellationToken = default)
     {
         var tagCollection = new TagCollection
@@ -19,12 +15,12 @@ public class KernelMemoryKnowledge : IKnowledgeService
             { "agentId", agentId.ToString() },
             { "tags", tags.Cast<string?>().ToList() }
         };
-        return await _kernelMemory.ImportDocumentAsync(content, fileName, tags: tagCollection);
+        return await _kernelMemory.ImportDocumentAsync(content, fileName, tags: tagCollection, cancellationToken: cancellationToken);
     }
 
     public async Task RemoveDocumentAsync(string documentId, Guid agentId, CancellationToken cancellationToken = default)
     {
-        await _kernelMemory.DeleteDocumentAsync(documentId);
+        await _kernelMemory.DeleteDocumentAsync(documentId, cancellationToken: cancellationToken);
     }
 
     public async Task<SearchResult> SearchAsync(string query, Guid agentId, List<string> tags, CancellationToken cancellationToken = default)
@@ -57,7 +53,7 @@ public class KernelMemoryKnowledge : IKnowledgeService
 
     public async Task<SearchResult> SearchAsync(string query, Guid agentId, Guid userId, CancellationToken cancellationToken = default)
     {
-        var result = await _kernelMemory.SearchAsync(query);
+        var result = await _kernelMemory.SearchAsync(query, cancellationToken: cancellationToken);
         return result;
     }
 

@@ -2,29 +2,23 @@
 
 namespace NTG.Agent.MCP.Server.Services;
 
-public class MonkeyService
+public class MonkeyService(IHttpClientFactory httpClientFactory)
 {
-    private readonly HttpClient httpClient;
-    public MonkeyService(IHttpClientFactory httpClientFactory)
-    {
-        httpClient = httpClientFactory.CreateClient();
-    }
+    private readonly HttpClient _httpClient = httpClientFactory.CreateClient();
 
-    List<Monkey> monkeyList = new();
+    private List<Monkey> _monkeyList = [];
     public virtual async Task<List<Monkey>> GetMonkeys()
     {
-        if (monkeyList?.Count > 0)
-            return monkeyList;
+        if (_monkeyList.Count > 0)
+            return _monkeyList;
 
-        var response = await httpClient.GetAsync("https://www.montemagno.com/monkeys.json");
+        var response = await _httpClient.GetAsync("https://www.montemagno.com/monkeys.json");
         if (response.IsSuccessStatusCode)
         {
-            monkeyList = await response.Content.ReadFromJsonAsync(MonkeyContext.Default.ListMonkey) ?? [];
+            _monkeyList = await response.Content.ReadFromJsonAsync(MonkeyContext.Default.ListMonkey) ?? [];
         }
 
-        monkeyList ??= [];
-
-        return monkeyList;
+        return _monkeyList;
     }
 
     public virtual async Task<Monkey?> GetMonkey(string name)
@@ -34,7 +28,7 @@ public class MonkeyService
     }
 }
 
-public partial class Monkey
+public class Monkey
 {
     public string? Name { get; set; }
     public string? Location { get; set; }
@@ -46,7 +40,4 @@ public partial class Monkey
 }
 
 [JsonSerializable(typeof(List<Monkey>))]
-internal sealed partial class MonkeyContext : JsonSerializerContext
-{
-
-}
+internal sealed partial class MonkeyContext : JsonSerializerContext;
